@@ -87,6 +87,8 @@ containers:
       - --certificatesresolvers.cloudflare.acme.dnschallenge.provider=cloudflare
       - "--certificatesresolvers.cloudflare.acme.email={{ cloudflare_account_email }}"
       - --certificatesresolvers.cloudflare.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.docs-http.acme.httpchallenge.entrypoint=web
+      - --certificatesresolvers.docs-http.acme.storage=/letsencrypt/docs-http.json
       - --serversTransport.insecureSkipVerify=true
     volumes:
       - "{{ appdata_path_zfs }}/traefik/letsencrypt:/letsencrypt"
@@ -134,7 +136,7 @@ containers:
       - traefik.enable=true
       - "traefik.http.routers.hedgedoc.rule=Host(`{{ hedgedoc_url }}`)"
       - traefik.http.routers.hedgedoc.entrypoints=websecure
-      - traefik.http.routers.hedgedoc.tls.certresolver=cloudflare
+      - traefik.http.routers.hedgedoc.tls.certresolver=docs-http
       - traefik.http.services.hedgedoc.loadbalancer.server.port=3000
     restart: unless-stopped
   - service_name: jb-hedgedoc-postgres

@@ -2,7 +2,7 @@
 
 ## Goal
 
-Keep HedgeDoc and Paste on the existing Traefik instance, with automatic certificates that do not require a Cloudflare DNS credential. Leave the current Cloudflare DNS-01 resolver in place for every other router. This is a rollout plan only.
+Keep HedgeDoc and Paste on the existing Traefik instance, with automatic certificates that do not require a Cloudflare DNS credential. Leave the current Cloudflare DNS-01 resolver in place for every other router. This draft includes the proposed Traefik and HedgeDoc changes. Paste is not part of the diff and remains a preflight gate. Nothing has been deployed.
 
 ## Preflight
 
@@ -13,7 +13,7 @@ Keep HedgeDoc and Paste on the existing Traefik instance, with automatic certifi
 
 ## Proposed change
 
-Add to the Traefik command list in [`ansible/group_vars/core.yaml`](../ansible/group_vars/core.yaml), reusing the existing mounted ACME directory:
+The draft adds these flags to the Traefik command list in [`ansible/group_vars/core.yaml`](../ansible/group_vars/core.yaml), reusing the existing mounted ACME directory:
 
 ```yaml
 - --certificatesresolvers.docs-http.acme.httpchallenge.entrypoint=web
@@ -22,11 +22,11 @@ Add to the Traefik command list in [`ansible/group_vars/core.yaml`](../ansible/g
 
 Use the operator-approved ACME contact from managed configuration if one is set for this resolver. Keep the new state persistent and restricted to mode 0600. Do not overwrite the existing `acme.json`. Traefik supports the existing HTTP-to-HTTPS redirect with HTTP-01; Let's Encrypt must still be able to reach port 80.
 
-Switch the HedgeDoc TLS router to `tls.certresolver=docs-http`. If preflight confirms Paste is on this instance, make the equivalent change in the source that defines that router. Leave host rules, service ports, application configuration, redirects, and all other resolver assignments unchanged.
+The draft switches the HedgeDoc TLS router to `tls.certresolver=docs-http`. If preflight confirms Paste is on this instance, make the equivalent change in the source that defines that router. Leave host rules, service ports, application configuration, redirects, and all other resolver assignments unchanged.
 
 ## Deploy and verify
 
-1. Review the rendered diff and confirm it changes only the new resolver and the two intended routers. Recreate only the necessary services: Traefik for the static flags, and any router container whose Compose labels changed. No host reboot or database work.
+1. Review the rendered diff and confirm it changes only the new resolver and the intended routers, including the separately reviewed Paste change if needed. Recreate only the necessary services: Traefik for the static flags, and any router container whose Compose labels changed. No host reboot or database work.
 2. Confirm successful issuance in Traefik logs and check the certificate actually **served** for each SNI name from outside the host. Expect a new trusted certificate with the right SAN and a later expiry; HTTP 200 alone is not enough since the previous certificate may still be served.
 3. Verify HedgeDoc loads and its realtime connection works, Paste loads, and one representative unrelated HTTPS route still works. After issuance, check that the new ACME store is persistent and record the new expiry. If old-resolver logs still show retries for the previous certificates, handle that as separate cleanup. Do not edit or remove the shared certificate store during this rollout.
 
